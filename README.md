@@ -43,7 +43,7 @@ faster-whisper `large-v3-turbo` + RTX 3070，平均 ~50s/file，约 8 天跑完�
 
 | 文件 | 跑哪 | 角色 |
 |---|---|---|
-| `scan_nas.sh` | Mac | 一次性：扫 NAS → 生成 file_list.txt → 推到 Windows |
+| `scan_nas.sh` | Mac | 扫 NAS → 同步 file_list.txt 到 Windows。默认**增量**（只追加新文件），`--full` 全量重建 |
 | `deploy.sh` | Mac | 一次性：部署 worker / start.bat / status_snapshot.ps1 到 Windows |
 | `stt_worker.py` | Windows | 主程序：读列表 → scp 拉文件 → 转录 → 写 .txt → 追加 done.txt |
 | `start.bat` | Windows | 双击启动 worker（venv python） |
@@ -62,8 +62,10 @@ faster-whisper `large-v3-turbo` + RTX 3070，平均 ~50s/file，约 8 天跑完�
 前提：Mac 已配 `~/.ssh/id_rsa_windows`（Windows）和 `~/.ssh/id_ed25519`（Ubuntu）。Windows 上有 venv（`D:\download\stt-20250805\stt-main\stt-main\venv`）和模型。
 
 ```bash
-# 1. 扫描 NAS（一次性，~10s）
+# 1. 扫描 NAS（增量：只追加新文件到 file_list.txt，~10s）
 bash scan_nas.sh
+#    首次部署或想重建完整列表时用全量：
+#    bash scan_nas.sh --full
 
 # 2. 部署 worker 到 Windows
 bash deploy.sh
@@ -75,6 +77,9 @@ bash monitor.sh
 
 # 中断 / 恢复：Ctrl+C 当前 worker，或 Mac 跑 bash stop.sh
 #              重新双击 start.bat 自动从 done.txt 续跑
+
+# NAS 新增了录像后：再跑一次 bash scan_nas.sh（只追加增量），
+#              然后重新双击 start.bat，worker 靠 done.txt 跳过旧文件，只转录新增的。
 ```
 
 ---
@@ -85,7 +90,7 @@ bash monitor.sh
 |---|---|
 | 主程序在 Windows 单进程跑 | GPU 在那；Windows 反正要常开 8 天；消除两进程协调的全部坑（旧设计 IPC 文件触发了 5+ 个问题） |
 | 文件传输只用 Windows→Ubuntu pull | Mac→Windows scp 写不进 E 盘是 OpenSSH SFTP 子系统限制；Windows 主动拉绕过这一切 |
-| file_list 一次性生成 | NAS 文件不会动；目录序保证人类可读、可断点 |
+| file_list 增量追加 | NAS 会持续新增录像；重扫只追加新文件、保留原有顺序，worker 靠 done.txt 跳过已完成项 |
 | done.txt + fsync 立即落盘 | crash 不丢进度，重启自动续传 |
 | 连续 3 次失败自停 | 防止偶发问题（NAS 断连、磁盘满）批量产生坏数据 |
 
