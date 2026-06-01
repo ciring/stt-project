@@ -26,7 +26,7 @@ faster-whisper `large-v3-turbo` + RTX 3070，平均 ~50s/file，约 8 天跑完�
 │  RTX 3070 16GB                           │
 │                                          │
 │  E:\stt\                                 │
-│    file_list.txt   ← 一次性扫描结果        │
+│    file_list.txt   ← 扫描结果(增量追加)   │
 │    stt_worker.py   ← 单进程主程序          │
 │    start.bat       ← 双击启动             │
 │    done.txt        ← 断点续传状态         │
